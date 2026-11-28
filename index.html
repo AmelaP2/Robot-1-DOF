@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perbandingan Pengendali | Lengan Robot 1-DOF Motor DC</title>
+<style>
+:root{--bg:#eef3fc;--panel:#fff;--ink:#0f1d44;--mute:#53628a;--line:#d5deef;--blue:#1d4ed8;--navy:#0f2466;--yellow:#facc15;--c0:#8a96b8;--c1:#2563eb;--c2:#e0a800}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:20px 24px 16px;background:linear-gradient(120deg,#0f2466,#1d4ed8);color:#fff;border-bottom:5px solid var(--yellow)}
+h1{font-size:1.3rem;margin:0 0 4px;font-weight:700}
+header p{margin:0;color:#d6e0ff;max-width:90ch}
+main{display:grid;grid-template-columns:330px minmax(0,1fr);gap:16px;padding:12px 24px 32px}
+@media(max-width:900px){main{grid-template-columns:1fr;padding:12px}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(15,36,102,.08)}
+.card h2{font-size:.95rem;margin:0 0 8px;font-weight:700;color:var(--navy);padding-left:8px;border-left:4px solid var(--yellow)}
+label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.85rem;margin:5px 0}
+label input[type=number]{width:92px;padding:4px 6px;border:1px solid var(--line);border-radius:4px;font:inherit;text-align:right;background:#fbfcff}
+label input:focus,button:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+button,select{font:inherit;padding:7px 12px;border-radius:6px;border:1px solid var(--line);background:#fff;cursor:pointer}
+button:hover{border-color:var(--blue)}
+button.primary{background:var(--yellow);border-color:var(--yellow);color:var(--navy);font-weight:700}
+button.primary:hover{background:#fde047}
+#view{position:relative;height:480px;border-radius:10px;overflow:hidden;border:2px solid var(--navy);background:#12235c}
+#view canvas{display:block}
+#hud{position:absolute;left:10px;top:10px;font:600 .82rem ui-monospace,Consolas,monospace;background:rgba(15,36,102,.85);color:#fff;padding:6px 10px;border-radius:6px;line-height:1.55}
+#hint{position:absolute;right:10px;bottom:8px;font-size:.75rem;color:#c9d6ff;background:rgba(15,36,102,.7);padding:2px 8px;border-radius:4px}
+.plot{width:100%;height:190px;display:block}
+.gain{font:.82rem ui-monospace,Consolas,monospace;line-height:1.55;white-space:pre-wrap}
+.warn{color:#b45309;font-weight:700}#hud .warn{color:var(--yellow)}
+table{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:8px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+thead th{color:var(--navy);vertical-align:bottom}
+td{font-variant-numeric:tabular-nums}
+td.good{background:#fff7cc;font-weight:700}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+details{border-top:1px solid var(--line);padding:8px 0}
+details:first-of-type{border-top:0}
+summary{cursor:pointer;font-weight:600;color:var(--navy)}
+pre{background:#f1f5fe;border-left:3px solid var(--yellow);padding:8px 10px;border-radius:6px;overflow-x:auto;font-size:.82rem;margin:6px 0}
+.doc p,.doc li{max-width:85ch}
+.leg span{display:inline-block;margin-right:14px;font-size:.8rem}
+.leg i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:4px}
+.note{font-size:.78rem;color:var(--mute);margin:6px 0 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>Perbandingan Tiga Kondisi Pengendali pada Sendi Lengan Robot 1-DOF Bermotor DC</h1>
+  <p>Tanpa pengendali, Full State Feedback (FSF) murni, dan FSF dengan Aksi Integral berbasis pole placement. Ketiganya disimulasikan bersamaan dengan masukan step yang sama. Putar tampilan 3D dengan mouse atau sentuhan.</p>
+</header>
+<main>
+  <aside>
+    <div id="inputs"></div>
+    <div class="card">
+      <div class="row">
+        <button class="primary" id="run">Jalankan</button>
+        <button id="pause">Jeda</button>
+        <button id="reset">Reset</button>
+        <select id="speed" aria-label="Kecepatan simulasi"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+      </div>
+    </div>
+    <div class="card"><h2>Hasil perancangan</h2><div id="gains" class="gain"></div></div>
+  </aside>
+  <section>
+    <div id="view"><div id="hud"></div><div id="hint">Seret: putar · Scroll: zoom · Klik kanan: geser</div></div>
+    <div class="card" style="margin-top:12px">
+      <div class="leg"><span><i style="background:#8a96b8"></i>Tanpa pengendali</span><span><i style="background:#2563eb"></i>FSF murni</span><span><i style="background:#e0a800"></i>FSF + Integral</span><span><i style="background:#0f2466"></i>Referensi r (putus-putus)</span></div>
+      <canvas id="p1" class="plot"></canvas>
+      <canvas id="p2" class="plot"></canvas>
+      <p class="note">Kurva tanpa pengendali yang keluar dari rentang grafik dipotong di tepi atas atau bawah.</p>
+    </div>
+    <div class="card">
+      <h2>Perbandingan kinerja (masukan step yang sama)</h2>
+      <div id="metrics"></div>
+      <p class="note">Rise time, overshoot, dan settling time dihitung sebelum gangguan. Sel kuning menandai nilai terbaik di antara ketiga kondisi.</p>
+    </div>
+    <div class="card doc">
+      <h2>Keterangan</h2>
+      <details open><summary>Cara memakai</summary>
+        <ol>
+          <li>Isi parameter motor, pole yang diinginkan, dan skenario (atau biarkan nilai bawaan), lalu tekan <b>Jalankan</b>.</li>
+          <li>Tiga lengan muncul berdampingan: kiri tanpa pengendali, tengah FSF murni, kanan FSF + integral. Lengan putih transparan menunjukkan sudut referensi.</li>
+          <li>Pada waktu gangguan, panah merah muncul di ujung lengan. Amati bagaimana tiap kondisi menanggapinya.</li>
+          <li>Sudut referensi, batas tegangan, dan tegangan loop terbuka bisa diubah saat simulasi berjalan. Parameter lain me-reset simulasi dan menghitung ulang gain.</li>
+          <li>Nyalakan gravitasi untuk melihat galat tunak FSF murni muncul bahkan sebelum gangguan.</li>
+        </ol>
+      </details>
+      <details><summary>Tiga kondisi yang dibandingkan</summary>
+        <ul>
+          <li><b>Tanpa pengendali (loop terbuka):</b> tegangan konstan Vol diberikan langsung ke motor. Karena sendi lengan adalah integrator (θ adalah integral dari ω), lengan terus berputar dan tidak pernah berhenti di referensi.</li>
+          <li><b>FSF murni:</b> u = k1·(r − θ) − k2·ω − k3·i. Tiga pole ditempatkan (pasangan dominan ζ, ωn dan pole real p3). Tidak ada integrator, sehingga gangguan torsi konstan atau gravitasi meninggalkan galat tunak.</li>
+          <li><b>FSF + Aksi Integral:</b> u = −(k1·θ + k2·ω + k3·i + k4·z) dengan dz/dt = r − θ. Empat pole ditempatkan (ζ, ωn, p3, p4). Integrator menghilangkan galat tunak terhadap gangguan konstan.</li>
+        </ul>
+      </details>
+      <details><summary>Model plant</summary>
+        <p>Keadaan x = [θ, ω, i]ᵀ (sudut, kecepatan sudut, arus jangkar), masukan u = tegangan jangkar (V).</p>
+        <pre>J·dω/dt = Kt·i − b·ω − τ_gangguan
+L·di/dt = u − R·i − Ke·ω
+dθ/dt  = ω
+
+A = [ 0    1     0  ]      B = [ 0  ]
+    [ 0  −b/J  Kt/J ]          [ 0  ]
+    [ 0  −Ke/L −R/L ]          [1/L ]      C = [1 0 0]</pre>
+      </details>
+      <details><summary>Pole placement (rumus Ackermann)</summary>
+        <pre>FSF murni (n = 3):  φ(s) = (s² + 2ζωn·s + ωn²)(s + p3)
+FSF + integral (n = 4, x_a = [θ ω i z]ᵀ):
+   A_a = [ A 0; −C 0 ],  B_a = [ B; 0 ]
+   φ(s) = (s² + 2ζωn·s + ωn²)(s + p3)(s + p4)
+K = [0 … 0 1] · 𝒞⁻¹ · φ(A),   𝒞 = [B  AB  …  Aⁿ⁻¹B]</pre>
+        <p>Pasangan (A, B) harus terkendali (𝒞 tidak singular). Pole real yang jauh lebih cepat dari ωn menambah tegangan puncak secara signifikan.</p>
+      </details>
+      <details><summary>Definisi metrik</summary>
+        <ul>
+          <li><b>Rise time:</b> waktu naik dari 10 % ke 90 % nilai step (dari sudut awal ke referensi).</li>
+          <li><b>Overshoot:</b> persentase lonjakan di atas nilai step.</li>
+          <li><b>Settling time:</b> waktu terakhir keluar dari pita ±2 % dari nilai step.</li>
+          <li><b>Galat tunak sebelum gangguan:</b> r − θ tepat sebelum gangguan dikenakan.</li>
+          <li><b>Galat tunak akhir (setelah gangguan):</b> r − rata-rata θ pada 0,5 detik terakhir simulasi. Jika sudut masih bergerak, ditulis "belum tunak". Beri durasi yang cukup setelah waktu gangguan.</li>
+        </ul>
+      </details>
+      <details><summary>Asumsi dan batasan</summary>
+        <ul>
+          <li>Perancangan memakai model linier tanpa gravitasi. Gravitasi (opsional) ditambahkan di simulasi sebagai torsi m·g·lc·cos θ.</li>
+          <li>Semua keadaan (θ, ω, i) dianggap terukur, tanpa observer.</li>
+          <li>Tegangan dibatasi ±Vmax pada ketiga kondisi. Kondisi FSF + integral memakai anti-windup.</li>
+          <li>Integrasi numerik RK4, langkah 1 ms. Sudut θ diukur dari garis horizontal, positif ke atas.</li>
+          <li>Visual 3D ilustratif. Panjang lengan pada gambar tidak dipakai di perhitungan.</li>
+        </ul>
+      </details>
+    </div>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const FIELDS=[
+ ['Parameter motor dan lengan',[['J','Inersia J (kg·m²)',0.02],['b','Gesekan b (N·m·s/rad)',0.05],['Kt','Konstanta torsi Kt (N·m/A)',0.5],['Ke','Konstanta GGL Ke (V·s/rad)',0.5],['R','Resistansi R (Ω)',2],['L','Induktansi L (H)',0.05]]],
+ ['Pole yang diinginkan',[['zeta','Rasio redaman ζ',0.8],['wn','Frekuensi natural ωn (rad/s)',6],['p3','Pole real 3: s = −p3',15],['p4','Pole real 4: s = −p4 (hanya FSF + I)',20]]],
+ ['Skenario simulasi',[['th0','Sudut awal (°)',0],['ref','Sudut referensi (°) — langsung',60,1],['vmax','Batas tegangan ±Vmax (V) — langsung',24,1],['vol','Tegangan loop terbuka (V) — langsung',1,1],['tdist','Waktu gangguan (s)',8],['dist','Torsi gangguan (N·m)',0.3],['T','Durasi simulasi (s)',15]]],
+ ['Gravitasi lengan (opsional)',[['m','Massa lengan m (kg)',0.1],['lc','Jarak pusat massa lc (m)',0.2]]]
+];
+let h='';
+FIELDS.forEach(([t,fs],gi)=>{h+=`<div class="card"><h2>${t}</h2>`;
+ if(gi==3)h+=`<label>Aktifkan gravitasi <input type="checkbox" id="grav"></label>`;
+ fs.forEach(([id,l,v,live])=>h+=`<label>${l}<input type="number" step="any" id="${id}" value="${v}" ${live?'data-live="1"':''}></label>`);
+ h+='</div>'});
+$('inputs').innerHTML=h;
+const num=id=>+$(id).value;
+const NAMES=['Tanpa pengendali','FSF murni','FSF + Integral'],COL=['#8a96b8','#2563eb','#e0a800'];
+
+/* ---------- aljabar matriks ---------- */
+const mm=(A,B)=>A.map(r=>B[0].map((_,j)=>r.reduce((s,a,k)=>s+a*B[k][j],0)));
+const madd=(A,B)=>A.map((r,i)=>r.map((a,j)=>a+B[i][j]));
+const msc=(A,s)=>A.map(r=>r.map(a=>a*s));
+const eye=n=>Array.from({length:n},(_,i)=>Array.from({length:n},(_,j)=>+(i==j)));
+function inv(M){const n=M.length,A=M.map((r,i)=>[...r,...eye(n)[i]]);
+ for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;
+  if(Math.abs(A[p][c])<1e-12)return null;[A[c],A[p]]=[A[p],A[c]];
+  const d=A[c][c];A[c]=A[c].map(x=>x/d);
+  for(let r=0;r<n;r++)if(r!=c){const f=A[r][c];A[r]=A[r].map((x,j)=>x-f*A[c][j])}}
+ return A.map(r=>r.slice(n))}
+const conv=(a,b)=>{const o=Array(a.length+b.length-1).fill(0);a.forEach((x,i)=>b.forEach((y,j)=>o[i+j]+=x*y));return o};
+
+/* ---------- pole placement (Ackermann) ---------- */
+function ack(A,B,poly){
+ const n=A.length,cols=[B];for(let k=1;k<n;k++)cols.push(mm(A,cols[k-1]));
+ const Wi=inv(A.map((_,i)=>cols.map(c=>c[i][0])));if(!Wi)return null;
+ let P=msc(eye(n),poly[n]),Ak=eye(n);
+ for(let k=1;k<=n;k++){Ak=mm(Ak,A);P=madd(P,msc(Ak,poly[n-k]))}
+ return mm([Wi[n-1]],P)[0]}
+let K3=[0,0,0],K4=[0,0,0,0],design={ok:false};
+function doDesign(){
+ const J=num('J'),b=num('b'),Kt=num('Kt'),Ke=num('Ke'),R=num('R'),L=num('L'),z=num('zeta'),wn=num('wn'),p3=num('p3'),p4=num('p4');
+ const valid=J>0&&L>0&&Kt!=0&&wn>0&&p3>0&&p4>0&&z>0;
+ const d=z*z-1;
+ const poles=(d<0?[`${(-z*wn).toFixed(2)} ± j${(wn*Math.sqrt(1-z*z)).toFixed(2)}`]:[(-wn*(z-Math.sqrt(d))).toFixed(2),(-wn*(z+Math.sqrt(d))).toFixed(2)]);
+ design={ok:false,poles};if(!valid)return;
+ const A3=[[0,1,0],[0,-b/J,Kt/J],[0,-Ke/L,-R/L]],B3=[[0],[0],[1/L]];
+ const A4=[[0,1,0,0],[0,-b/J,Kt/J,0],[0,-Ke/L,-R/L,0],[-1,0,0,0]],B4=[[0],[0],[1/L],[0]];
+ const q=conv([1,2*z*wn,wn*wn],[1,p3]);
+ const k3=ack(A3,B3,q),k4=ack(A4,B4,conv(q,[1,p4]));
+ if(k3&&k4){K3=k3;K4=k4;design.ok=true}
+}
+function showGains(){
+ const g=$('gains');
+ if(!design.ok){g.innerHTML='<span class="warn">Perancangan gagal: pasangan (A, B) tidak terkendali atau ada parameter tidak valid (J, L, Kt, ωn, ζ, p3, p4 harus positif, Kt ≠ 0).</span>';return}
+ const f=v=>v.toFixed(4).padStart(9);
+ g.textContent=`FSF murni\n k1 (θ) =${f(K3[0])}\n k2 (ω) =${f(K3[1])}\n k3 (i) =${f(K3[2])}\n u = k1(r−θ) − k2ω − k3i\n Pole: ${design.poles.join(', ')}, −${num('p3')}\n\nFSF + Integral\n k1 (θ) =${f(K4[0])}\n k2 (ω) =${f(K4[1])}\n k3 (i) =${f(K4[2])}\n k4 (z) =${f(K4[3])}\n u = −(k1θ + k2ω + k3i + k4z)\n Pole: ${design.poles.join(', ')}, −${num('p3')}, −${num('p4')}`;
+}
+
+/* ---------- simulasi ---------- */
+let sims,S,D,running=false;
+const params=()=>({J:num('J'),b:num('b'),Kt:num('Kt'),Ke:num('Ke'),R:num('R'),L:num('L'),r:num('ref')*Math.PI/180,vmax:Math.abs(num('vmax')),vol:num('vol'),tdist:num('tdist'),dist:num('dist'),g:$('grav').checked?num('m')*9.81*num('lc'):0});
+function reset(){
+ doDesign();showGains();
+ const th0=num('th0')*Math.PI/180;
+ sims=[0,1,2].map(()=>({x:[th0,0,0,0],u:0,sat:false}));
+ S={t:0,k:0};D={t:[],r:[],th:[[],[],[]],u:[[],[],[]],tdist:num('tdist')};
+ running=false;draw();
+}
+function step(P,dt){
+ const td=S.t>=P.tdist?P.dist:0;
+ sims.forEach((s,k)=>{
+  const x=s.x;let uu;
+  if(k==0)uu=P.vol;
+  else if(k==1)uu=K3[0]*(P.r-x[0])-K3[1]*x[1]-K3[2]*x[2];
+  else uu=-(K4[0]*x[0]+K4[1]*x[1]+K4[2]*x[2]+K4[3]*x[3]);
+  const u=Math.max(-P.vmax,Math.min(P.vmax,uu)),sat=Math.abs(uu)>P.vmax;
+  const wind=(k==2&&!(sat&&Math.sign(uu)*(-K4[3]*(P.r-x[0]))>0))?1:0;
+  const f=q=>[q[1],(P.Kt*q[2]-P.b*q[1]-td-P.g*Math.cos(q[0]))/P.J,(u-P.R*q[2]-P.Ke*q[1])/P.L,wind*(P.r-q[0])];
+  const ad=(a,c,h)=>a.map((v,i)=>v+c[i]*h);
+  const k1=f(x),k2=f(ad(x,k1,dt/2)),k3=f(ad(x,k2,dt/2)),k4=f(ad(x,k3,dt));
+  s.x=x.map((v,i)=>v+dt/6*(k1[i]+2*k2[i]+2*k3[i]+k4[i]));s.u=u;s.sat=sat;
+ });
+ S.t+=dt;S.k++;S.td=td;
+ if(S.k%10==0){D.t.push(S.t);D.r.push(P.r*180/Math.PI);sims.forEach((s,k)=>{D.th[k].push(s.x[0]*180/Math.PI);D.u[k].push(s.u)})}
+}
+
+/* ---------- 3D ---------- */
+const view=$('view'),renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));view.appendChild(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x12235c);
+const cam=new THREE.PerspectiveCamera(42,1,.1,100);cam.position.set(3,6.5,17);
+const ctl=new THREE.OrbitControls(cam,renderer.domElement);ctl.target.set(0,1.8,0);ctl.enableDamping=true;ctl.update();
+scene.add(new THREE.AmbientLight(0xffffff,.65));
+const dl=new THREE.DirectionalLight(0xffffff,.9);dl.position.set(5,10,8);scene.add(dl);
+scene.add(new THREE.GridHelper(30,30,0x5f78c8,0x2a418a));
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.45,metalness:.15},o));
+const add=(parent,geo,mat,x,y,z,rx)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);if(rx)m.rotation.x=rx;parent.add(m);return m};
+const PIV=1.6,dark=M(0x1b2f7a),shaft=M(0x3b6cf0);
+function label(text,x,col){
+ const c=document.createElement('canvas');c.width=512;c.height=96;const g=c.getContext('2d');
+ g.fillStyle='rgba(15,36,102,.85)';g.fillRect(0,0,512,96);g.fillStyle=col;g.fillRect(0,0,10,96);
+ g.fillStyle='#fff';g.font='600 40px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(text,266,50);
+ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));s.scale.set(4,.75,1);s.position.set(x,.55,1.9);scene.add(s)}
+function makeArm(mat,x0){
+ const g=new THREE.Group();g.position.set(x0,PIV,0);scene.add(g);
+ add(g,new THREE.BoxGeometry(2.4,.28,.3),mat,1.2,0,.25);
+ add(g,new THREE.CylinderGeometry(.3,.3,.3,32),mat,0,0,.25,Math.PI/2);
+ add(g,new THREE.BoxGeometry(.16,.6,.3),mat,2.45,0,.25);
+ add(g,new THREE.BoxGeometry(.5,.1,.12),mat,2.75,.24,.25);
+ add(g,new THREE.BoxGeometry(.5,.1,.12),mat,2.75,-.24,.25);
+ return g}
+const ARMCOL=[0x8a96b8,0x3b82f6,0xfacc15],XS=[-7,0,7],stations=[];
+XS.forEach((x0,k)=>{
+ add(scene,new THREE.CylinderGeometry(.75,.85,.2,40),dark,x0,.1,0);
+ add(scene,new THREE.BoxGeometry(.4,1.3,.4),M(0xdfe7ff),x0,.85,0);
+ add(scene,new THREE.CylinderGeometry(.4,.4,.7,36),dark,x0,PIV,-.4,Math.PI/2);
+ add(scene,new THREE.CylinderGeometry(.13,.13,1.1,20),shaft,x0,PIV,.05,Math.PI/2);
+ label(NAMES[k],x0+1,COL[k]);
+ const arm=makeArm(M(ARMCOL[k],{metalness:.25}),x0);
+ const ghost=makeArm(new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:.28,depthWrite:false}),x0);
+ const arrow=new THREE.ArrowHelper(new THREE.Vector3(0,-1,0),new THREE.Vector3(),1,0xd62828,.25,.15);arrow.visible=false;scene.add(arrow);
+ stations.push({arm,ghost,arrow,x0});
+});
+function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(view);
+
+/* ---------- grafik ---------- */
+function plot(cv,series,ylab,lo,hi,T,tdist,limits){
+ const dpr=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;cv.width=w*dpr;cv.height=h*dpr;
+ const c=cv.getContext('2d');c.scale(dpr,dpr);
+ const ml=48,mr=10,mt=8,mb=22,X=t=>ml+(w-ml-mr)*t/T,Y=v=>mt+(h-mt-mb)*(1-(v-lo)/(hi-lo));
+ c.font='11px system-ui';c.fillStyle='#53628a';c.strokeStyle='#e3e9f6';c.lineWidth=1;
+ for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,y=Y(v);c.beginPath();c.moveTo(ml,y);c.lineTo(w-mr,y);c.stroke();c.textAlign='right';c.fillText(v.toFixed(Math.abs(hi-lo)<5?1:0),ml-5,y+4)}
+ for(let i=0;i<=5;i++){const t=T*i/5;c.textAlign='center';c.fillText(t.toFixed(0),X(t),h-7)}
+ c.save();c.translate(11,h/2);c.rotate(-Math.PI/2);c.textAlign='center';c.fillText(ylab,0,0);c.restore();
+ c.setLineDash([4,4]);c.strokeStyle='#7f8db5';
+ if(tdist<T){c.beginPath();c.moveTo(X(tdist),mt);c.lineTo(X(tdist),h-mb);c.stroke()}
+ (limits||[]).forEach(v=>{c.strokeStyle='#b7791f';c.beginPath();c.moveTo(ml,Y(v));c.lineTo(w-mr,Y(v));c.stroke()});
+ series.forEach(([data,col,dash])=>{c.setLineDash(dash?[6,4]:[]);c.strokeStyle=col;c.lineWidth=2;c.beginPath();
+  data.forEach((v,i)=>{const x=X(D.t[i]),y=Y(Math.max(lo,Math.min(hi,v)));i?c.lineTo(x,y):c.moveTo(x,y)});c.stroke()});
+}
+
+/* ---------- metrik ---------- */
+function calc(k){
+ const th=D.th[k],r=D.r[D.r.length-1],th0=num('th0'),stp=r-th0,td=D.tdist,T=num('T'),n=D.t.length,o={};
+ let np=D.t.findIndex(t=>t>=td);if(np<0)np=n;
+ const fmt=(v,u,d=2)=>isFinite(v)?(Math.abs(v)<.005?0:v).toFixed(d)+u:'–';
+ o.ssPre=NaN;o.ssPost=NaN;o.rise=NaN;o.os=NaN;o.ts=NaN;o.txt={};
+ if(np>0)o.ssPre=r-th[np-1];
+ const w=D.t.map((t,i)=>t>=T-.5?i:-1).filter(i=>i>=0);
+ if(num('dist')!=0&&td<T-.5&&w.length>1){
+  const m=w.reduce((s,i)=>s+th[i],0)/w.length,drift=Math.abs(th[w[w.length-1]]-th[w[0]])/(D.t[w[w.length-1]]-D.t[w[0]]);
+  if(drift>.5)o.txt.ssPost='belum tunak';else o.ssPost=r-m}
+ else if(np==n&&n>0){const ww=w.length>1?w:[n-1],m=ww.reduce((s,i)=>s+th[i],0)/ww.length;o.ssPost=r-m}
+ if(k==0){o.txt.rise='tidak berlaku';o.txt.os='tidak berlaku';o.txt.ts='tidak mapan';
+  const dr=np>1?Math.abs(th[np-1]-th[Math.max(0,np-1-50)])/(D.t[np-1]-D.t[Math.max(0,np-1-50)]||1):0;
+  if(dr>.5)o.txt.ssPre='belum tunak'}
+ else if(Math.abs(stp)>1e-6&&np>1){
+  const nm=i=>(th[i]-th0)/stp,pre=[...Array(np).keys()];
+  const i10=pre.find(i=>nm(i)>=.1),i90=pre.find(i=>nm(i)>=.9);
+  if(i10!==undefined&&i90!==undefined)o.rise=D.t[i90]-D.t[i10];else o.txt.rise='belum tercapai';
+  o.os=Math.max(0,(Math.max(...pre.map(nm))-1)*100);
+  let last=-1;pre.forEach(i=>{if(Math.abs(nm(i)-1)>.02)last=i});
+  if(last<0)o.ts=0;else if(last>=np-1)o.txt.ts='belum mapan';else o.ts=D.t[last+1];
+ }
+ o.f={rise:o.txt.rise||fmt(o.rise,' s'),os:o.txt.os||fmt(o.os,' %',1),ts:o.txt.ts||fmt(o.ts,' s'),ssPre:o.txt.ssPre||fmt(o.ssPre,'°'),ssPost:o.txt.ssPost||fmt(o.ssPost,'°')};
+ return o}
+function metrics(){
+ const el=$('metrics');if(!D.t.length){el.innerHTML='<p class="note">Tekan Jalankan untuk menampilkan perbandingan.</p>';return}
+ const R=[0,1,2].map(calc);
+ const rows=[['Rise time (10–90 %)','rise','rise'],['Overshoot','os','os'],['Settling time (2 %)','ts','ts'],['Galat tunak sebelum gangguan','ssPre','ssPre'],['Galat tunak akhir (setelah gangguan)','ssPost','ssPost']];
+ let h='<table><thead><tr><th>Parameter</th>'+NAMES.map((n,k)=>`<th><span class="dot" style="background:${COL[k]}"></span>${n}</th>`).join('')+'</tr></thead><tbody>';
+ rows.forEach(([lab,key])=>{
+  const v=R.map((o,k)=>(k==0?NaN:(key.startsWith('ss')?Math.abs(o[key]):o[key])));
+  const ok=v.map(x=>isFinite(x));let best=-1;
+  if(ok[1]||ok[2]){let m=Infinity;v.forEach((x,k)=>{if(ok[k]&&x<m-1e-9){m=x;best=k}});
+   if(ok[1]&&ok[2]&&Math.abs(v[1]-v[2])<=1e-9+(key.startsWith('ss')?.005:.005*Math.max(v[1],v[2])))best=-1}
+  h+=`<tr><td>${lab}</td>`+R.map((o,k)=>`<td class="${k==best?'good':''}">${o.f[key]}</td>`).join('')+'</tr>'});
+ el.innerHTML=h+'</tbody></table>';
+}
+function draw(){
+ const T=num('T')||15,vmax=Math.abs(num('vmax'));
+ const all=D.th[1].concat(D.th[2],D.r,[num('ref'),num('th0')]);let lo=Math.min(...all),hi=Math.max(...all);const pad=Math.max(5,(hi-lo)*.12);lo-=pad;hi+=pad;
+ plot($('p1'),[[D.r,'#0f2466',1],[D.th[0],COL[0]],[D.th[1],COL[1]],[D.th[2],COL[2]]],'θ (derajat)',lo,hi,T,D.tdist);
+ plot($('p2'),[[D.u[0],COL[0]],[D.u[1],COL[1]],[D.u[2],COL[2]]],'u (volt)',-vmax*1.1,vmax*1.1,T,D.tdist,[vmax,-vmax]);
+ metrics();
+}
+
+/* ---------- loop ---------- */
+let last=performance.now(),dc=0;
+function frame(now){
+ const dt=Math.min(.05,(now-last)/1000);last=now;
+ if(running&&design.ok){
+  const P=params(),T=num('T'),n=Math.round(dt*(+$('speed').value)/.001);
+  for(let i=0;i<n&&S.t<T;i++)step(P,.001);
+  if(S.t>=T){running=false;draw()}else if(!(dc++%3))draw();
+ }
+ const r=num('ref')*Math.PI/180,P0=params();
+ const dist=S.t>=P0.tdist&&S.t>0&&P0.dist!=0;
+ stations.forEach((st,k)=>{
+  const th=sims[k].x[0];st.arm.rotation.z=th;st.ghost.rotation.z=r;st.arrow.visible=dist;
+  if(dist){st.arrow.position.set(st.x0+2.9*Math.cos(th),PIV+2.9*Math.sin(th),.25);st.arrow.setLength(Math.min(1.6,.5+Math.abs(P0.dist)*.5),.25,.15)}
+ });
+ $('hud').innerHTML=`t = ${S.t.toFixed(2)} s &nbsp; r = ${num('ref').toFixed(1)}°`+sims.map((s,k)=>`<br>${NAMES[k].padEnd(16,'\u00a0')} θ=${(s.x[0]*180/Math.PI).toFixed(1)}° u=${s.u.toFixed(1)}V${s.sat?' <span class="warn">jenuh</span>':''}`).join('');
+ ctl.update();renderer.render(scene,cam);requestAnimationFrame(frame);
+}
+
+/* ---------- kontrol UI ---------- */
+$('run').onclick=()=>{if(S.t>=num('T'))reset();running=true};
+$('pause').onclick=()=>running=false;
+$('reset').onclick=reset;
+document.querySelectorAll('#inputs input').forEach(el=>el.addEventListener('change',()=>{if(el.dataset.live)draw();else reset()}));
+addEventListener('resize',draw);
+reset();resize();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
