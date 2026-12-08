@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Perbandingan Pengendali | Lengan Robot 1-DOF Motor DC</title>
+<meta name="claude:search" content="Simulator 3D lengan robot 1-DOF bermotor DC. Membandingkan tanpa pengendali, full state feedback, dan FSF dengan aksi integral (pole placement) dalam satuan radian, dengan grafik dan tabel kinerja. Mirip simulasi Simulink state-space orde-2.">
 <style>
-:root{--bg:#eef3fc;--panel:#fff;--ink:#0f1d44;--mute:#53628a;--line:#d5deef;--blue:#1d4ed8;--navy:#0f2466;--yellow:#facc15;--c0:#8a96b8;--c1:#2563eb;--c2:#e0a800}
+:root{--bg:#eef3fc;--panel:#fff;--ink:#0f1d44;--mute:#53628a;--line:#d5deef;--blue:#1d4ed8;--navy:#0f2466;--yellow:#facc15}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 header{padding:20px 24px 16px;background:linear-gradient(120deg,#0f2466,#1d4ed8);color:#fff;border-bottom:5px solid var(--yellow)}
@@ -50,7 +51,7 @@ pre{background:#f1f5fe;border-left:3px solid var(--yellow);padding:8px 10px;bord
 <body>
 <header>
   <h1>Perbandingan Tiga Kondisi Pengendali pada Sendi Lengan Robot 1-DOF Bermotor DC</h1>
-  <p>Tanpa pengendali, Full State Feedback (FSF) murni, dan FSF dengan Aksi Integral berbasis pole placement. Ketiganya disimulasikan bersamaan dengan masukan step yang sama. Putar tampilan 3D dengan mouse atau sentuhan.</p>
+  <p>Tanpa pengendali, Full State Feedback (FSF) murni, dan FSF dengan Aksi Integral berbasis pole placement. Model state-space orde-2 (θL, ωL), semua sudut dalam radian. Masukan step 1 rad dan gangguan eksternal −2,5 V pada t = 3 s, sama seperti simulasi Simulink.</p>
 </header>
 <main>
   <aside>
@@ -68,10 +69,10 @@ pre{background:#f1f5fe;border-left:3px solid var(--yellow);padding:8px 10px;bord
   <section>
     <div id="view"><div id="hud"></div><div id="hint">Seret: putar · Scroll: zoom · Klik kanan: geser</div></div>
     <div class="card" style="margin-top:12px">
-      <div class="leg"><span><i style="background:#8a96b8"></i>Tanpa pengendali</span><span><i style="background:#2563eb"></i>FSF murni</span><span><i style="background:#e0a800"></i>FSF + Integral</span><span><i style="background:#0f2466"></i>Referensi r (putus-putus)</span></div>
+      <div class="leg"><span><i style="background:#8a96b8"></i>Tanpa pengendali (Open-Loop)</span><span><i style="background:#2563eb"></i>FSF murni</span><span><i style="background:#e0a800"></i>FSF + Integral</span><span><i style="background:#0f2466"></i>Referensi r (putus-putus)</span></div>
       <canvas id="p1" class="plot"></canvas>
       <canvas id="p2" class="plot"></canvas>
-      <p class="note">Kurva tanpa pengendali yang keluar dari rentang grafik dipotong di tepi atas atau bawah.</p>
+      <p class="note">Kurva tanpa pengendali yang keluar dari rentang grafik dipotong di tepi atas atau bawah. Grafik u menunjukkan keluaran pengendali sebelum ditambah gangguan.</p>
     </div>
     <div class="card">
       <h2>Perbandingan kinerja (masukan step yang sama)</h2>
@@ -82,53 +83,55 @@ pre{background:#f1f5fe;border-left:3px solid var(--yellow);padding:8px 10px;bord
       <h2>Keterangan</h2>
       <details open><summary>Cara memakai</summary>
         <ol>
-          <li>Isi parameter motor, pole yang diinginkan, dan skenario (atau biarkan nilai bawaan), lalu tekan <b>Jalankan</b>.</li>
+          <li>Nilai bawaan sudah sesuai PPT dan Simulink. Tekan <b>Jalankan</b>.</li>
           <li>Tiga lengan muncul berdampingan: kiri tanpa pengendali, tengah FSF murni, kanan FSF + integral. Lengan putih transparan menunjukkan sudut referensi.</li>
-          <li>Pada waktu gangguan, panah merah muncul di ujung lengan. Amati bagaimana tiap kondisi menanggapinya.</li>
+          <li>Pada waktu gangguan, panah merah muncul di ujung lengan. Amati tanggapan tiap kondisi.</li>
           <li>Sudut referensi, batas tegangan, dan tegangan loop terbuka bisa diubah saat simulasi berjalan. Parameter lain me-reset simulasi dan menghitung ulang gain.</li>
-          <li>Nyalakan gravitasi untuk melihat galat tunak FSF murni muncul bahkan sebelum gangguan.</li>
         </ol>
       </details>
       <details><summary>Tiga kondisi yang dibandingkan</summary>
         <ul>
-          <li><b>Tanpa pengendali (loop terbuka):</b> tegangan konstan Vol diberikan langsung ke motor. Karena sendi lengan adalah integrator (θ adalah integral dari ω), lengan terus berputar dan tidak pernah berhenti di referensi.</li>
-          <li><b>FSF murni:</b> u = k1·(r − θ) − k2·ω − k3·i. Tiga pole ditempatkan (pasangan dominan ζ, ωn dan pole real p3). Tidak ada integrator, sehingga gangguan torsi konstan atau gravitasi meninggalkan galat tunak.</li>
-          <li><b>FSF + Aksi Integral:</b> u = −(k1·θ + k2·ω + k3·i + k4·z) dengan dz/dt = r − θ. Empat pole ditempatkan (ζ, ωn, p3, p4). Integrator menghilangkan galat tunak terhadap gangguan konstan.</li>
+          <li><b>Tanpa pengendali (loop terbuka):</b> tegangan konstan diberikan langsung ke motor. Karena θL adalah integral dari ωL, lengan terus berputar linear dan tidak pernah berhenti di referensi.</li>
+          <li><b>FSF murni:</b> u = k1·(r − θ) − k2·ω. Dua pole ditempatkan. Tanpa integrator, gangguan tegangan konstan menyisakan galat tunak −d/k1.</li>
+          <li><b>FSF + Aksi Integral:</b> u = −(k1·θ + k2·ω + k3·z) dengan dz/dt = r − θ. Tiga pole ditempatkan. Integrator menghilangkan galat tunak terhadap gangguan konstan.</li>
         </ul>
       </details>
-      <details><summary>Model plant</summary>
-        <p>Keadaan x = [θ, ω, i]ᵀ (sudut, kecepatan sudut, arus jangkar), masukan u = tegangan jangkar (V).</p>
-        <pre>J·dω/dt = Kt·i − b·ω − τ_gangguan
-L·di/dt = u − R·i − Ke·ω
-dθ/dt  = ω
+      <details><summary>Model plant (orde-2, sisi beban)</summary>
+        <p>Keadaan x = [θL, ωL]ᵀ (rad, rad/s), masukan u = tegangan jangkar (V).</p>
+        <pre>JL  = m·L²/3          Jeq = JL + N²·Jm
+a   = N²·Kt·Ke / (Ra·Jeq)
+b   = N·Kt / (Ra·Jeq)
 
-A = [ 0    1     0  ]      B = [ 0  ]
-    [ 0  −b/J  Kt/J ]          [ 0  ]
-    [ 0  −Ke/L −R/L ]          [1/L ]      C = [1 0 0]</pre>
+A = [ 0    1 ]     B = [ 0 ]     C = [1 0]
+    [ 0   −a ]         [ b ]
+
+Pc = [B  AB] = [ 0    b  ]      det(Pc) = −b² ≠ 0
+               [ b  −a·b ]</pre>
       </details>
       <details><summary>Pole placement (rumus Ackermann)</summary>
-        <pre>FSF murni (n = 3):  φ(s) = (s² + 2ζωn·s + ωn²)(s + p3)
-FSF + integral (n = 4, x_a = [θ ω i z]ᵀ):
+        <pre>FSF murni (n = 2):      φ(s) = (s + p1)(s + p2)
+FSF + integral (n = 3, x_a = [θ ω z]ᵀ):
    A_a = [ A 0; −C 0 ],  B_a = [ B; 0 ]
-   φ(s) = (s² + 2ζωn·s + ωn²)(s + p3)(s + p4)
-K = [0 … 0 1] · 𝒞⁻¹ · φ(A),   𝒞 = [B  AB  …  Aⁿ⁻¹B]</pre>
-        <p>Pasangan (A, B) harus terkendali (𝒞 tidak singular). Pole real yang jauh lebih cepat dari ωn menambah tegangan puncak secara signifikan.</p>
+   φ(s) = (s + q1)(s + q2)(s + q3)
+K = [0 … 0 1] · Pc⁻¹ · φ(A)</pre>
+        <p>Pasangan (A, B) harus terkendali (Pc tidak singular).</p>
       </details>
       <details><summary>Definisi metrik</summary>
         <ul>
-          <li><b>Rise time:</b> waktu naik dari 10 % ke 90 % nilai step (dari sudut awal ke referensi).</li>
+          <li><b>Rise time:</b> waktu naik dari 10 % ke 90 % nilai step.</li>
           <li><b>Overshoot:</b> persentase lonjakan di atas nilai step.</li>
           <li><b>Settling time:</b> waktu terakhir keluar dari pita ±2 % dari nilai step.</li>
           <li><b>Galat tunak sebelum gangguan:</b> r − θ tepat sebelum gangguan dikenakan.</li>
-          <li><b>Galat tunak akhir (setelah gangguan):</b> r − rata-rata θ pada 0,5 detik terakhir simulasi. Jika sudut masih bergerak, ditulis "belum tunak". Beri durasi yang cukup setelah waktu gangguan.</li>
+          <li><b>Galat tunak akhir (setelah gangguan):</b> r − rata-rata θ pada 0,5 detik terakhir simulasi. Jika sudut masih bergerak, ditulis "belum tunak".</li>
         </ul>
       </details>
       <details><summary>Asumsi dan batasan</summary>
         <ul>
-          <li>Perancangan memakai model linier tanpa gravitasi. Gravitasi (opsional) ditambahkan di simulasi sebagai torsi m·g·lc·cos θ.</li>
-          <li>Semua keadaan (θ, ω, i) dianggap terukur, tanpa observer.</li>
-          <li>Tegangan dibatasi ±Vmax pada ketiga kondisi. Kondisi FSF + integral memakai anti-windup.</li>
-          <li>Integrasi numerik RK4, langkah 1 ms. Sudut θ diukur dari garis horizontal, positif ke atas.</li>
+          <li>Induktansi jangkar diabaikan (orde-2) dan gravitasi tidak dimodelkan, sama seperti di PPT.</li>
+          <li>Gangguan berupa tegangan yang ditambahkan ke masukan plant setelah pengendali, seperti pada diagram Simulink.</li>
+          <li>Semua keadaan (θ, ω) dianggap terukur, tanpa observer.</li>
+          <li>Tegangan pengendali dibatasi ±Vmax (bawaan 24 V, tidak aktif pada skenario bawaan). FSF + integral memakai anti-windup.</li>
+          <li>Integrasi numerik RK4, langkah 1 ms. Sudut θ positif ke atas dari garis horizontal.</li>
           <li>Visual 3D ilustratif. Panjang lengan pada gambar tidak dipakai di perhitungan.</li>
         </ul>
       </details>
@@ -140,14 +143,13 @@ K = [0 … 0 1] · 𝒞⁻¹ · φ(A),   𝒞 = [B  AB  …  Aⁿ⁻¹B]</pre>
 <script>
 const $=id=>document.getElementById(id);
 const FIELDS=[
- ['Parameter motor dan lengan',[['J','Inersia J (kg·m²)',0.004],['b','Gesekan b (N·m·s/rad)',0],['Kt','Konstanta torsi Kt (N·m/A)',0.5],['Ke','Konstanta GGL Ke (V·s/rad)',0.5],['R','Resistansi R (Ω)',0.5],['L','Induktansi L (H)',0.05]]],
- ['Pole yang diinginkan',[['zeta','Rasio redaman ζ',0.5],['wn','Frekuensi natural ωn (rad/s)',6],['p3','Pole real 3: s = −p3',10],['p4','Pole real 4: s = −p4 (hanya FSF + I)',10]]],
- ['Skenario simulasi',[['th0','Sudut awal (°)',0],['ref','Sudut referensi (°) — langsung',60,1],['vmax','Batas tegangan ±Vmax (V) — langsung',24,1],['vol','Tegangan loop terbuka (V) — langsung',1,1],['tdist','Waktu gangguan (s)',3],['dist','Torsi gangguan (N·m)',0.3],['T','Durasi simulasi (s)',6]]],
- ['Gravitasi lengan (opsional)',[['m','Massa lengan m (kg)',0.3],['lc','Jarak pusat massa lc (m)',0.25]]]
+ ['Parameter sistem (sesuai PPT)',[['Ra','Resistansi jangkar Ra (Ω)',0.5],['Kt','Konstanta torsi Kt (N·m/A)',0.5],['Ke','Konstanta GGL Ke (V·s/rad)',0.5],['Jm','Inersia rotor Jm (kg·m²)',0.004],['N','Rasio reduksi gearbox N',0.5],['m','Massa lengan m (kg)',0.3],['L','Panjang lengan L (m)',0.25]]],
+ ['Pole FSF murni (s = −p)',[['pf1','Pole 1: p1',6.8],['pf2','Pole 2: p2',183.8]]],
+ ['Pole FSF + Integral (s = −q)',[['q1','Pole 1: q1',10],['q2','Pole 2: q2',10],['q3','Pole 3: q3',10]]],
+ ['Skenario simulasi',[['th0','Sudut awal (rad)',0],['ref','Sudut referensi (rad) — langsung',1,1],['vmax','Batas tegangan ±Vmax (V) — langsung',24,1],['vol','Tegangan loop terbuka (V) — langsung',1,1],['tdist','Waktu gangguan (s)',3],['dist','Gangguan tegangan (V)',-2.5],['T','Durasi simulasi (s)',6]]]
 ];
 let h='';
-FIELDS.forEach(([t,fs],gi)=>{h+=`<div class="card"><h2>${t}</h2>`;
- if(gi==3)h+=`<label>Aktifkan gravitasi <input type="checkbox" id="grav"></label>`;
+FIELDS.forEach(([t,fs])=>{h+=`<div class="card"><h2>${t}</h2>`;
  fs.forEach(([id,l,v,live])=>h+=`<label>${l}<input type="number" step="any" id="${id}" value="${v}" ${live?'data-live="1"':''}></label>`);
  h+='</div>'});
 $('inputs').innerHTML=h;
@@ -174,33 +176,32 @@ function ack(A,B,poly){
  let P=msc(eye(n),poly[n]),Ak=eye(n);
  for(let k=1;k<=n;k++){Ak=mm(Ak,A);P=madd(P,msc(Ak,poly[n-k]))}
  return mm([Wi[n-1]],P)[0]}
-let K3=[0,0,0],K4=[0,0,0,0],design={ok:false};
+let K2=[0,0],K3=[0,0,0],design={ok:false};
 function doDesign(){
- const J=num('J'),b=num('b'),Kt=num('Kt'),Ke=num('Ke'),R=num('R'),L=num('L'),z=num('zeta'),wn=num('wn'),p3=num('p3'),p4=num('p4');
- const valid=J>0&&L>0&&Kt!=0&&wn>0&&p3>0&&p4>0&&z>0;
- const d=z*z-1;
- const poles=(d<0?[`${(-z*wn).toFixed(2)} ± j${(wn*Math.sqrt(1-z*z)).toFixed(2)}`]:[(-wn*(z-Math.sqrt(d))).toFixed(2),(-wn*(z+Math.sqrt(d))).toFixed(2)]);
- design={ok:false,poles};if(!valid)return;
- const A3=[[0,1,0],[0,-b/J,Kt/J],[0,-Ke/L,-R/L]],B3=[[0],[0],[1/L]];
- const A4=[[0,1,0,0],[0,-b/J,Kt/J,0],[0,-Ke/L,-R/L,0],[-1,0,0,0]],B4=[[0],[0],[1/L],[0]];
- const q=conv([1,2*z*wn,wn*wn],[1,p3]);
- const k3=ack(A3,B3,q),k4=ack(A4,B4,conv(q,[1,p4]));
- if(k3&&k4){K3=k3;K4=k4;design.ok=true}
+ const Ra=num('Ra'),Kt=num('Kt'),Ke=num('Ke'),Jm=num('Jm'),N=num('N'),m=num('m'),L=num('L');
+ const p1=num('pf1'),p2=num('pf2'),q1=num('q1'),q2=num('q2'),q3=num('q3');
+ const JL=m*L*L/3,Jeq=JL+N*N*Jm,a=N*N*Kt*Ke/(Ra*Jeq),b=N*Kt/(Ra*Jeq);
+ design={ok:false,JL,Jeq,a,b};
+ if(!(Ra>0&&Jm>0&&Jeq>0&&Kt!=0&&N!=0&&m>=0&&L>=0&&p1>0&&p2>0&&q1>0&&q2>0&&q3>0&&isFinite(b)))return;
+ const A2=[[0,1],[0,-a]],B2=[[0],[b]];
+ const A3=[[0,1,0],[0,-a,0],[-1,0,0]],B3=[[0],[b],[0]];
+ const k2=ack(A2,B2,conv([1,p1],[1,p2])),k3=ack(A3,B3,conv(conv([1,q1],[1,q2]),[1,q3]));
+ if(k2&&k3){K2=k2;K3=k3;design.ok=true}
 }
 function showGains(){
  const g=$('gains');
- if(!design.ok){g.innerHTML='<span class="warn">Perancangan gagal: pasangan (A, B) tidak terkendali atau ada parameter tidak valid (J, L, Kt, ωn, ζ, p3, p4 harus positif, Kt ≠ 0).</span>';return}
- const f=v=>v.toFixed(4).padStart(9);
- g.textContent=`FSF murni\n k1 (θ) =${f(K3[0])}\n k2 (ω) =${f(K3[1])}\n k3 (i) =${f(K3[2])}\n u = k1(r−θ) − k2ω − k3i\n Pole: ${design.poles.join(', ')}, −${num('p3')}\n\nFSF + Integral\n k1 (θ) =${f(K4[0])}\n k2 (ω) =${f(K4[1])}\n k3 (i) =${f(K4[2])}\n k4 (z) =${f(K4[3])}\n u = −(k1θ + k2ω + k3i + k4z)\n Pole: ${design.poles.join(', ')}, −${num('p3')}, −${num('p4')}`;
+ if(!design.ok){g.innerHTML='<span class="warn">Perancangan gagal: pasangan (A, B) tidak terkendali atau ada parameter tidak valid (Ra, Jm, Kt, N, semua pole harus positif dan bukan nol).</span>';return}
+ const f=v=>v.toFixed(4).padStart(9),{JL,Jeq,a,b}=design;
+ g.textContent=`Parameter turunan\n JL  = ${JL.toFixed(5)} kg·m²\n Jeq = ${Jeq.toFixed(5)} kg·m²\n a   = ${a.toFixed(4)}\n b   = ${b.toFixed(4)}\n A = [0 1; 0 ${(-a).toFixed(4)}]\n B = [0; ${b.toFixed(4)}]\n det(Pc) = ${(-b*b).toFixed(4)}\n\nFSF murni\n k1 (θ) =${f(K2[0])}\n k2 (ω) =${f(K2[1])}\n u = k1(r−θ) − k2ω\n Pole: −${num('pf1')}, −${num('pf2')}\n\nFSF + Integral\n k1 (θ) =${f(K3[0])}\n k2 (ω) =${f(K3[1])}\n k3 (z) =${f(K3[2])}\n u = −(k1θ + k2ω + k3z)\n Pole: −${num('q1')}, −${num('q2')}, −${num('q3')}`;
 }
 
 /* ---------- simulasi ---------- */
 let sims,S,D,running=false;
-const params=()=>({J:num('J'),b:num('b'),Kt:num('Kt'),Ke:num('Ke'),R:num('R'),L:num('L'),r:num('ref')*Math.PI/180,vmax:Math.abs(num('vmax')),vol:num('vol'),tdist:num('tdist'),dist:num('dist'),g:$('grav').checked?num('m')*9.81*num('lc'):0});
+const params=()=>({a:design.a,b:design.b,r:num('ref'),vmax:Math.abs(num('vmax')),vol:num('vol'),tdist:num('tdist'),dist:num('dist')});
 function reset(){
  doDesign();showGains();
- const th0=num('th0')*Math.PI/180;
- sims=[0,1,2].map(()=>({x:[th0,0,0,0],u:0,sat:false}));
+ const th0=num('th0');
+ sims=[0,1,2].map(()=>({x:[th0,0,0],u:0,sat:false}));
  S={t:0,k:0};D={t:[],r:[],th:[[],[],[]],u:[[],[],[]],tdist:num('tdist')};
  running=false;draw();
 }
@@ -209,17 +210,17 @@ function step(P,dt){
  sims.forEach((s,k)=>{
   const x=s.x;let uu;
   if(k==0)uu=P.vol;
-  else if(k==1)uu=K3[0]*(P.r-x[0])-K3[1]*x[1]-K3[2]*x[2];
-  else uu=-(K4[0]*x[0]+K4[1]*x[1]+K4[2]*x[2]+K4[3]*x[3]);
+  else if(k==1)uu=K2[0]*(P.r-x[0])-K2[1]*x[1];
+  else uu=-(K3[0]*x[0]+K3[1]*x[1]+K3[2]*x[2]);
   const u=Math.max(-P.vmax,Math.min(P.vmax,uu)),sat=Math.abs(uu)>P.vmax;
-  const wind=(k==2&&!(sat&&Math.sign(uu)*(-K4[3]*(P.r-x[0]))>0))?1:0;
-  const f=q=>[q[1],(P.Kt*q[2]-P.b*q[1]-td-P.g*Math.cos(q[0]))/P.J,(u-P.R*q[2]-P.Ke*q[1])/P.L,wind*(P.r-q[0])];
+  const wind=(k==2&&!(sat&&Math.sign(uu)*(-K3[2]*(P.r-x[0]))>0))?1:0;
+  const f=q=>[q[1],-P.a*q[1]+P.b*(u+td),wind*(P.r-q[0])];
   const ad=(a,c,h)=>a.map((v,i)=>v+c[i]*h);
   const k1=f(x),k2=f(ad(x,k1,dt/2)),k3=f(ad(x,k2,dt/2)),k4=f(ad(x,k3,dt));
   s.x=x.map((v,i)=>v+dt/6*(k1[i]+2*k2[i]+2*k3[i]+k4[i]));s.u=u;s.sat=sat;
  });
- S.t+=dt;S.k++;S.td=td;
- if(S.k%10==0){D.t.push(S.t);D.r.push(P.r*180/Math.PI);sims.forEach((s,k)=>{D.th[k].push(s.x[0]*180/Math.PI);D.u[k].push(s.u)})}
+ S.t+=dt;S.k++;
+ if(S.k%10==0){D.t.push(S.t);D.r.push(P.r);sims.forEach((s,k)=>{D.th[k].push(s.x[0]);D.u[k].push(s.u)})}
 }
 
 /* ---------- 3D ---------- */
@@ -268,7 +269,8 @@ function plot(cv,series,ylab,lo,hi,T,tdist,limits){
  const c=cv.getContext('2d');c.scale(dpr,dpr);
  const ml=48,mr=10,mt=8,mb=22,X=t=>ml+(w-ml-mr)*t/T,Y=v=>mt+(h-mt-mb)*(1-(v-lo)/(hi-lo));
  c.font='11px system-ui';c.fillStyle='#53628a';c.strokeStyle='#e3e9f6';c.lineWidth=1;
- for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,y=Y(v);c.beginPath();c.moveTo(ml,y);c.lineTo(w-mr,y);c.stroke();c.textAlign='right';c.fillText(v.toFixed(Math.abs(hi-lo)<5?1:0),ml-5,y+4)}
+ const dec=Math.abs(hi-lo)<5?2:Math.abs(hi-lo)<50?1:0;
+ for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,y=Y(v);c.beginPath();c.moveTo(ml,y);c.lineTo(w-mr,y);c.stroke();c.textAlign='right';c.fillText(v.toFixed(dec),ml-5,y+4)}
  for(let i=0;i<=5;i++){const t=T*i/5;c.textAlign='center';c.fillText(t.toFixed(0),X(t),h-7)}
  c.save();c.translate(11,h/2);c.rotate(-Math.PI/2);c.textAlign='center';c.fillText(ylab,0,0);c.restore();
  c.setLineDash([4,4]);c.strokeStyle='#7f8db5';
@@ -282,17 +284,17 @@ function plot(cv,series,ylab,lo,hi,T,tdist,limits){
 function calc(k){
  const th=D.th[k],r=D.r[D.r.length-1],th0=num('th0'),stp=r-th0,td=D.tdist,T=num('T'),n=D.t.length,o={};
  let np=D.t.findIndex(t=>t>=td);if(np<0)np=n;
- const fmt=(v,u,d=2)=>isFinite(v)?(Math.abs(v)<.005?0:v).toFixed(d)+u:'–';
+ const fmt=(v,u,d=2)=>isFinite(v)?(Math.abs(v)<Math.pow(10,-d)/2?0:v).toFixed(d)+u:'–';
  o.ssPre=NaN;o.ssPost=NaN;o.rise=NaN;o.os=NaN;o.ts=NaN;o.txt={};
  if(np>0)o.ssPre=r-th[np-1];
  const w=D.t.map((t,i)=>t>=T-.5?i:-1).filter(i=>i>=0);
  if(num('dist')!=0&&td<T-.5&&w.length>1){
   const m=w.reduce((s,i)=>s+th[i],0)/w.length,drift=Math.abs(th[w[w.length-1]]-th[w[0]])/(D.t[w[w.length-1]]-D.t[w[0]]);
-  if(drift>.5)o.txt.ssPost='belum tunak';else o.ssPost=r-m}
+  if(drift>.01)o.txt.ssPost='belum tunak';else o.ssPost=r-m}
  else if(np==n&&n>0){const ww=w.length>1?w:[n-1],m=ww.reduce((s,i)=>s+th[i],0)/ww.length;o.ssPost=r-m}
  if(k==0){o.txt.rise='tidak berlaku';o.txt.os='tidak berlaku';o.txt.ts='tidak mapan';
   const dr=np>1?Math.abs(th[np-1]-th[Math.max(0,np-1-50)])/(D.t[np-1]-D.t[Math.max(0,np-1-50)]||1):0;
-  if(dr>.5)o.txt.ssPre='belum tunak'}
+  if(dr>.01)o.txt.ssPre='belum tunak'}
  else if(Math.abs(stp)>1e-6&&np>1){
   const nm=i=>(th[i]-th0)/stp,pre=[...Array(np).keys()];
   const i10=pre.find(i=>nm(i)>=.1),i90=pre.find(i=>nm(i)>=.9);
@@ -301,25 +303,25 @@ function calc(k){
   let last=-1;pre.forEach(i=>{if(Math.abs(nm(i)-1)>.02)last=i});
   if(last<0)o.ts=0;else if(last>=np-1)o.txt.ts='belum mapan';else o.ts=D.t[last+1];
  }
- o.f={rise:o.txt.rise||fmt(o.rise,' s'),os:o.txt.os||fmt(o.os,' %',1),ts:o.txt.ts||fmt(o.ts,' s'),ssPre:o.txt.ssPre||fmt(o.ssPre,'°'),ssPost:o.txt.ssPost||fmt(o.ssPost,'°')};
+ o.f={rise:o.txt.rise||fmt(o.rise,' s'),os:o.txt.os||fmt(o.os,' %',1),ts:o.txt.ts||fmt(o.ts,' s'),ssPre:o.txt.ssPre||fmt(o.ssPre,' rad',3),ssPost:o.txt.ssPost||fmt(o.ssPost,' rad',3)};
  return o}
 function metrics(){
  const el=$('metrics');if(!D.t.length){el.innerHTML='<p class="note">Tekan Jalankan untuk menampilkan perbandingan.</p>';return}
  const R=[0,1,2].map(calc);
- const rows=[['Rise time (10–90 %)','rise','rise'],['Overshoot','os','os'],['Settling time (2 %)','ts','ts'],['Galat tunak sebelum gangguan','ssPre','ssPre'],['Galat tunak akhir (setelah gangguan)','ssPost','ssPost']];
+ const rows=[['Rise time (10–90 %)','rise'],['Overshoot','os'],['Settling time (2 %)','ts'],['Galat tunak sebelum gangguan','ssPre'],['Galat tunak akhir (setelah gangguan)','ssPost']];
  let h='<table><thead><tr><th>Parameter</th>'+NAMES.map((n,k)=>`<th><span class="dot" style="background:${COL[k]}"></span>${n}</th>`).join('')+'</tr></thead><tbody>';
  rows.forEach(([lab,key])=>{
   const v=R.map((o,k)=>(k==0?NaN:(key.startsWith('ss')?Math.abs(o[key]):o[key])));
   const ok=v.map(x=>isFinite(x));let best=-1;
   if(ok[1]||ok[2]){let m=Infinity;v.forEach((x,k)=>{if(ok[k]&&x<m-1e-9){m=x;best=k}});
-   if(ok[1]&&ok[2]&&Math.abs(v[1]-v[2])<=1e-9+(key.startsWith('ss')?.005:.005*Math.max(v[1],v[2])))best=-1}
+   if(ok[1]&&ok[2]&&Math.abs(v[1]-v[2])<=1e-9+(key.startsWith('ss')?.0005:.005*Math.max(v[1],v[2])))best=-1}
   h+=`<tr><td>${lab}</td>`+R.map((o,k)=>`<td class="${k==best?'good':''}">${o.f[key]}</td>`).join('')+'</tr>'});
  el.innerHTML=h+'</tbody></table>';
 }
 function draw(){
- const T=num('T')||15,vmax=Math.abs(num('vmax'));
- const all=D.th[1].concat(D.th[2],D.r,[num('ref'),num('th0')]);let lo=Math.min(...all),hi=Math.max(...all);const pad=Math.max(5,(hi-lo)*.12);lo-=pad;hi+=pad;
- plot($('p1'),[[D.r,'#0f2466',1],[D.th[0],COL[0]],[D.th[1],COL[1]],[D.th[2],COL[2]]],'θ (derajat)',lo,hi,T,D.tdist);
+ const T=num('T')||6,vmax=Math.abs(num('vmax'));
+ const all=D.th[1].concat(D.th[2],D.r,[num('ref'),num('th0')]);let lo=Math.min(...all),hi=Math.max(...all);const pad=Math.max(.1,(hi-lo)*.12);lo-=pad;hi+=pad;
+ plot($('p1'),[[D.r,'#0f2466',1],[D.th[0],COL[0]],[D.th[1],COL[1]],[D.th[2],COL[2]]],'θ (rad)',lo,hi,T,D.tdist);
  plot($('p2'),[[D.u[0],COL[0]],[D.u[1],COL[1]],[D.u[2],COL[2]]],'u (volt)',-vmax*1.1,vmax*1.1,T,D.tdist,[vmax,-vmax]);
  metrics();
 }
@@ -333,13 +335,13 @@ function frame(now){
   for(let i=0;i<n&&S.t<T;i++)step(P,.001);
   if(S.t>=T){running=false;draw()}else if(!(dc++%3))draw();
  }
- const r=num('ref')*Math.PI/180,P0=params();
+ const r=num('ref'),P0=params();
  const dist=S.t>=P0.tdist&&S.t>0&&P0.dist!=0;
  stations.forEach((st,k)=>{
   const th=sims[k].x[0];st.arm.rotation.z=th;st.ghost.rotation.z=r;st.arrow.visible=dist;
-  if(dist){st.arrow.position.set(st.x0+2.9*Math.cos(th),PIV+2.9*Math.sin(th),.25);st.arrow.setLength(Math.min(1.6,.5+Math.abs(P0.dist)*.5),.25,.15)}
+  if(dist){st.arrow.position.set(st.x0+2.9*Math.cos(th),PIV+2.9*Math.sin(th),.25);st.arrow.setLength(Math.min(1.6,.5+Math.abs(P0.dist)*.2),.25,.15)}
  });
- $('hud').innerHTML=`t = ${S.t.toFixed(2)} s &nbsp; r = ${num('ref').toFixed(1)}°`+sims.map((s,k)=>`<br>${NAMES[k].padEnd(16,'\u00a0')} θ=${(s.x[0]*180/Math.PI).toFixed(1)}° u=${s.u.toFixed(1)}V${s.sat?' <span class="warn">jenuh</span>':''}`).join('');
+ $('hud').innerHTML=`t = ${S.t.toFixed(2)} s &nbsp; r = ${r.toFixed(3)} rad`+sims.map((s,k)=>`<br>${NAMES[k].padEnd(16,'\u00a0')} θ=${s.x[0].toFixed(3)} rad u=${s.u.toFixed(1)}V${s.sat?' <span class="warn">jenuh</span>':''}`).join('');
  ctl.update();renderer.render(scene,cam);requestAnimationFrame(frame);
 }
 
